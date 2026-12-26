@@ -244,6 +244,16 @@ public class MiscTests
 </ol>");
     }
 
+    [TestCase("```{.c}\nint x;\n```", "<pre><code class=\"c\">int x;\n</code></pre>")]
+    [TestCase("# A {#a}", "<h1 id=\"a\">A</h1>")]
+    [TestCase("[a](/b){.c}", "<p><a href=\"/b\" class=\"c\">a</a></p>")]
+    [TestCase("# A {#}", "<h1>A {#}</h1>")]
+    [TestCase("# A {.}", "<h1>A {.}</h1>")]
+    public void AttributeIdAndClassCanBeOneCharacterLong(string markdown, string expected)
+    {
+        TestParser.TestSpec(markdown, expected, "attributes");
+    }
+
     [Test]
     public void VisualizeMathExpressions()
     {
@@ -318,6 +328,16 @@ $$
         Assert.IsTrue(test2, "Trailing bracket missing");
     }
 
+    [TestCase("## The `{name}` placeholder", "<h2>The <code>{name}</code> placeholder</h2>")]
+    [TestCase("# `{a}` and {#id}", "<h1 id=\"id\"><code>{a}</code> and </h1>")]
+    [TestCase("# A {.wide} b", "<h1 class=\"wide\">A  b</h1>")]
+    [TestCase("# A {#id}", "<h1 id=\"id\">A</h1>")]
+    [TestCase("# A {#id} ##", "<h1 id=\"id\">A</h1>")]
+    public void HeadingKeepsTheTextAfterBraces(string markdown, string expected)
+    {
+        TestParser.TestSpec(markdown, expected, "attributes");
+    }
+
     [Test]
     public void CanDisableParsingHeadings()
     {
@@ -344,6 +364,14 @@ $$
         parser.ParseSetextHeadings = true;
         Assert.IsTrue(parser.ParseSetexHeadings);
 #pragma warning restore CS0618
+    }
+
+    [Test]
+    public void FootnotesKeepTheOrderOfTheirReferencesWhenOneIsUnused()
+    {
+        var html = Markdown.ToHtml("First[^x], second[^y], third[^z].\n\n[^y]: Y\n\n[^unused]: Unused\n\n[^x]: X\n\n[^z]: Z", new MarkdownPipelineBuilder().UseFootnotes().Build());
+
+        Assert.That(Regex.Matches(html, "<li id=\"(.*?)\">\\s*<p>(.)").Select(match => match.Groups[1].Value + match.Groups[2].Value), Is.EqualTo(new[] { "fn:1X", "fn:2Y", "fn:3Z" }));
     }
 
     [Test]
